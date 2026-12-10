@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#173b2b"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Forestal Pro">
+<meta name="description" content="Inventario forestal, parcelas y rutas GPS.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="icon" href="assets/icon.svg"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="styles.css"><title>Forestal Pro</title>
+</head>
+<body>
+<header class="top">
+ <div class="brand"><span class="tree">🌳</span><div><b>FORESTAL PRO</b><small>Inventario y levantamiento de campo</small></div></div>
+ <span id="gpsStatus" class="status">GPS apagado</span>
+</header>
+<main>
+ <section class="hero"><div><span class="eyebrow">GESTIÓN FORESTAL</span><h1>Tu bosque, medido y organizado.</h1><p>Inventario de árboles, parcelas y recorridos GPS desde tu teléfono.</p></div>
+ <div class="stat"><small>ÁRBOLES REGISTRADOS</small><strong id="treeCount">0</strong><small id="plotSummary">0 parcelas · 0.00 ha</small></div></section>
+ <nav class="tabs">
+  <button class="tab selected" data-tab="mapa">🗺️ Mapa</button><button class="tab" data-tab="arboles">🌲 Árboles</button>
+  <button class="tab" data-tab="rutas">🧭 Rutas</button><button class="tab" data-tab="parcelas">📐 Parcelas</button><button class="tab" data-tab="datos">📁 Datos</button>
+ </nav>
+ <section class="panel shown" id="mapa">
+  <div class="heading"><div><h2>Mapa de campo</h2><p>Registra ubicaciones y dibuja polígonos de parcelas.</p></div><div class="actions"><button class="btn light" id="locate">◎ Mi GPS</button><button class="btn" id="polygonMode">＋ Polígono</button></div></div>
+  <div id="map"></div><div class="mapfoot"><span>🟢 Árboles</span><span>🔵 Ruta GPS</span><span>🟠 Parcelas</span><span id="mapMessage">Pulsa “Polígono” y toca el mapa para marcar vértices.</span></div>
+ </section>
+ <section class="panel" id="arboles">
+  <div class="heading"><div><h2>Inventario de árboles</h2><p>Los registros se guardan en este dispositivo.</p></div><button class="btn" id="newTree">＋ Nuevo árbol</button></div>
+  <form id="treeForm" class="form card" hidden>
+   <div class="formtitle"><b>Ficha de árbol</b><button type="button" class="x" id="closeTree">✕</button></div>
+   <div class="grid">
+    <label>Número / código<input id="treeCode" required placeholder="Ej. A-001"></label>
+    <label>Especie<input id="species" placeholder="Ej. Caoba"></label>
+    <label>DAP (cm)<input id="dap" type="number" min="0" step="0.1" required placeholder="Ej. 32.5"></label>
+    <label>Altura total (m)<input id="height" type="number" min="0" step="0.1" placeholder="Ej. 18"></label>
+    <label>Altura comercial (m)<input id="commercial" type="number" min="0" step="0.1" placeholder="Ej. 10"></label>
+    <label>Estado<select id="condition"><option>Vivo</option><option>Muerto</option><option>Enfermo</option><option>Daño físico</option></select></label>
+    <label class="wide">Notas<textarea id="notes" rows="2" placeholder="Observaciones del árbol"></textarea></label>
+   </div>
+   <div class="formactions"><span id="treeCoords" class="muted">Coordenadas: sin GPS</span><button type="button" id="captureTreeGPS" class="btn light">Capturar GPS</button><button class="btn" type="submit">Guardar árbol</button></div>
+  </form>
+  <div class="toolbar"><input id="treeSearch" placeholder="Buscar por número o especie…"><span id="treeMeta" class="muted">0 registros</span></div>
+  <div id="treeList" class="records empty">Todavía no hay árboles registrados.</div>
+ </section>
+ <section class="panel" id="rutas">
+  <div class="heading"><div><h2>Rutas GPS</h2><p>Graba tu recorrido y guarda la distancia.</p></div><span id="routeState" class="status">Detenida</span></div>
+  <div class="routebox card"><div class="routemetrics"><div><small>DISTANCIA</small><b id="distance">0.000 km</b></div><div><small>PUNTOS GPS</small><b id="routePoints">0</b></div><div><small>TIEMPO</small><b id="elapsed">00:00</b></div></div>
+   <div class="actions"><button class="btn" id="startRoute">▶ Iniciar ruta</button><button class="btn danger" id="stopRoute" disabled>■ Detener</button><button class="btn light" id="saveRoute" disabled>Guardar ruta</button></div>
+   <p class="hint">Mantén la pantalla activa mientras grabas. El GPS requiere permiso y conexión segura HTTPS.</p>
+  </div>
+  <h3>Rutas guardadas</h3><div id="routeList" class="records empty">No hay rutas guardadas.</div>
+ </section>
+ <section class="panel" id="parcelas">
+  <div class="heading"><div><h2>Parcelas y polígonos</h2><p>El área se calcula automáticamente al cerrar el polígono en el mapa.</p></div><button class="btn light" id="finishPolygon">Cerrar polígono</button></div>
+  <div id="plotList" class="records empty">No hay parcelas dibujadas.</div>
+ </section>
+ <section class="panel" id="datos">
+  <div class="heading"><div><h2>Datos y respaldos</h2><p>Exporta tus mediciones para trabajar en computadora.</p></div></div>
+  <div class="exportgrid">
+   <article class="card"><h3>Inventario CSV</h3><p>Árboles con DAP, alturas, estado y coordenadas.</p><button class="btn" id="exportTrees">Exportar árboles</button></article>
+   <article class="card"><h3>Rutas GPX</h3><p>Descarga recorridos GPS para programas GIS.</p><button class="btn" id="exportRoutes">Exportar rutas</button></article>
+   <article class="card"><h3>Parcelas GeoJSON</h3><p>Polígonos y áreas compatibles con QGIS.</p><button class="btn" id="exportPlots">Exportar parcelas</button></article>
+   <article class="card"><h3>Respaldo completo</h3><p>Guarda todos los datos de esta aplicación en un archivo JSON.</p><button class="btn" id="backup">Descargar respaldo</button></article>
+   <article class="card"><h3>Restaurar respaldo</h3><p>Importa un respaldo JSON previamente descargado.</p><input type="file" id="restoreFile" accept=".json,application/json"></article>
+  </div>
+  <div class="notice"><b>Privacidad:</b> los datos se guardan localmente en el navegador de este dispositivo. No se envían a un servidor ni se sincronizan automáticamente entre equipos.</div>
+ </section>
+ <footer>Forestal Pro · Herramienta de campo · Unidades métricas</footer>
+</main>
+<div id="toast" role="status"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="app.js"></script>
+</body></html>
