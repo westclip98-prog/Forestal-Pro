@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Forestal Pro">
 <meta name="description" content="Inventario forestal, parcelas y rutas GPS.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icon-192.png">
-<link rel="icon" href="assets/icon.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<link rel="icon" href="assets/icon.svg"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" onerror="this.onerror=null;this.href=\'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css\'">
 <link rel="stylesheet" href="styles.css"><title>Forestal Pro</title>
 </head>
 <body>
@@ -69,5 +69,5 @@
  <footer>Forestal Pro · Herramienta de campo · Unidades métricas</footer>
 </main>
 <div id="toast" role="status"></div>
-<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="app.js"></script>
+<script>(function(){const sources=["https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js","https://unpkg.com/leaflet@1.9.4/dist/leaflet.js","https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"];function load(i){if(i>=sources.length){const m=document.getElementById("map");if(m)m.textContent="No se pudo descargar el mapa. Comprueba la conexión a internet.";const a=document.createElement("script");a.src="app.js";document.body.appendChild(a);return}const s=document.createElement("script");s.src=sources[i];s.onload=()=>{const a=document.createElement("script");a.src="app.js";document.body.appendChild(a)};s.onerror=()=>load(i+1);document.head.appendChild(s)}load(0)})();</script>
 </body></html>
