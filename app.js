@@ -16,7 +16,7 @@ function initMap(){
   map=L.map("map",{zoomControl:true}).setView([19.45,-70.7],9);
   let tileErrors=0,usingFallback=false;
   const imagery=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles &copy; Esri, Maxar, Earthstar Geographics, and the GIS User Community",crossOrigin:true});
-  const nasaDate=new Date(Date.now()-86400000).toISOString().slice(0,10);
+  const nasaDate=new Date(Date.now()-3*86400000).toISOString().slice(0,10);
   const nasa=L.tileLayer("https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_SNPP_CorrectedReflectance_TrueColor/default/"+nasaDate+"/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg",{maxZoom:19,maxNativeZoom:9,attribution:"Imagery provided by NASA GIBS / NASA Earthdata",crossOrigin:true});
   const osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"});
   imagery.on("loading",()=>{msg.textContent="Cargando imágenes satelitales Esri…"});
@@ -30,8 +30,10 @@ function initMap(){
   });
   nasa.on("loading",()=>{msg.textContent="Cargando imágenes satelitales gratuitas de NASA…"});
   nasa.on("load",()=>{msg.textContent="Imágenes NASA GIBS cargadas. Resolución moderada; no permite distinguir árboles individuales."});
-  nasa.on("tileerror",()=>{msg.textContent="NASA no tiene imagen disponible para esta fecha o zona. Prueba Esri."});
-  imagery.addTo(map);
+  let nasaErrors=0;
+  nasa.on("tileerror",()=>{nasaErrors++;if(nasaErrors>=3&&!map.hasLayer(imagery)){imagery.addTo(map);msg.textContent="NASA no entregó imágenes para esta zona/fecha. Cambiando automáticamente a Esri…"}});
+  nasa.addTo(map);
+  msg.textContent="NASA VIIRS seleccionada. Cargando imágenes satelitales…";
   L.control.layers({"Satélite Esri (mayor detalle)":imagery,"Satélite NASA (gratuito)":nasa,"Mapa de calles":osm},null,{collapsed:true}).addTo(map);
   msg.textContent="Elige la capa del mapa con el control de la esquina superior.";
   treeLayer=L.layerGroup().addTo(map);routeLayer=L.layerGroup().addTo(map);plotLayer=L.layerGroup().addTo(map);draftLayer=L.layerGroup().addTo(map);
