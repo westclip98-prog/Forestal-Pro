@@ -16,17 +16,24 @@ function initMap(){
   map=L.map("map",{zoomControl:true}).setView([19.45,-70.7],9);
   let tileErrors=0,usingFallback=false;
   const imagery=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles &copy; Esri, Maxar, Earthstar Geographics, and the GIS User Community",crossOrigin:true});
-  imagery.on("loading",()=>{msg.textContent="Cargando imágenes satelitales…"});
-  imagery.on("load",()=>{msg.textContent="Imágenes satelitales cargadas."});
+  const nasaDate=new Date(Date.now()-86400000).toISOString().slice(0,10);
+  const nasa=L.tileLayer("https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_SNPP_CorrectedReflectance_TrueColor/default/"+nasaDate+"/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg",{maxZoom:19,maxNativeZoom:9,attribution:"Imagery provided by NASA GIBS / NASA Earthdata",crossOrigin:true});
+  const osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"});
+  imagery.on("loading",()=>{msg.textContent="Cargando imágenes satelitales Esri…"});
+  imagery.on("load",()=>{msg.textContent="Imágenes satelitales Esri cargadas."});
   imagery.on("tileerror",()=>{
    tileErrors++;
    if(tileErrors>=4&&!usingFallback){
     usingFallback=true;
-    msg.textContent="El servidor satelital no responde. Mostrando mapa alternativo para que puedas trabajar.";
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);
+    msg.textContent="Esri no responde. Puedes seleccionar NASA u OpenStreetMap en las capas.";
    }
   });
+  nasa.on("loading",()=>{msg.textContent="Cargando imágenes satelitales gratuitas de NASA…"});
+  nasa.on("load",()=>{msg.textContent="Imágenes NASA GIBS cargadas. Resolución moderada; no permite distinguir árboles individuales."});
+  nasa.on("tileerror",()=>{msg.textContent="NASA no tiene imagen disponible para esta fecha o zona. Prueba Esri."});
   imagery.addTo(map);
+  L.control.layers({"Satélite Esri (mayor detalle)":imagery,"Satélite NASA (gratuito)":nasa,"Mapa de calles":osm},null,{collapsed:true}).addTo(map);
+  msg.textContent="Elige la capa del mapa con el control de la esquina superior.";
   treeLayer=L.layerGroup().addTo(map);routeLayer=L.layerGroup().addTo(map);plotLayer=L.layerGroup().addTo(map);draftLayer=L.layerGroup().addTo(map);
   map.on("click",e=>{if(polygonMode){draft.push([e.latlng.lat,e.latlng.lng]);drawDraft()}});
   redrawMap();setTimeout(()=>map.invalidateSize(),500);
