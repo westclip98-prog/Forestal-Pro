@@ -9,12 +9,28 @@ function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 function refreshStats(){document.getElementById("treeCount").textContent=data.trees.length;let area=data.plots.reduce((s,p)=>s+(p.area||0),0);document.getElementById("plotSummary").textContent=`${data.plots.length} parcelas · ${area.toFixed(2)} ha`;renderTrees();renderRoutes();renderPlots()}
 function tab(name){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("selected",b.dataset.tab===name));document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("shown",p.id===name))}
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>tab(b.dataset.tab)));
-function initMap(){if(!window.L){document.getElementById("map").innerHTML="No se pudo cargar el mapa. Comprueba tu conexión a internet.";return}
- map=L.map("map").setView([19.45,-70.7],9);
- L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles &copy; Esri, Maxar, Earthstar Geographics, and the GIS User Community"}).addTo(map);
- treeLayer=L.layerGroup().addTo(map);routeLayer=L.layerGroup().addTo(map);plotLayer=L.layerGroup().addTo(map);draftLayer=L.layerGroup().addTo(map);
- map.on("click",e=>{if(polygonMode){draft.push([e.latlng.lat,e.latlng.lng]);drawDraft()}});
- redrawMap();setTimeout(()=>map.invalidateSize(),300);
+function initMap(){
+ const mapBox=document.getElementById("map"),msg=document.getElementById("mapMessage");
+ if(!window.L||typeof L.map!=="function"){mapBox.innerHTML="No se pudo iniciar el mapa. Recarga la aplicación.";return}
+ try{
+  map=L.map("map",{zoomControl:true}).setView([19.45,-70.7],9);
+  let tileErrors=0,usingFallback=false;
+  const imagery=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles &copy; Esri, Maxar, Earthstar Geographics, and the GIS User Community",crossOrigin:true});
+  imagery.on("loading",()=>{msg.textContent="Cargando imágenes satelitales…"});
+  imagery.on("load",()=>{msg.textContent="Imágenes satelitales cargadas."});
+  imagery.on("tileerror",()=>{
+   tileErrors++;
+   if(tileErrors>=4&&!usingFallback){
+    usingFallback=true;
+    msg.textContent="El servidor satelital no responde. Mostrando mapa alternativo para que puedas trabajar.";
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);
+   }
+  });
+  imagery.addTo(map);
+  treeLayer=L.layerGroup().addTo(map);routeLayer=L.layerGroup().addTo(map);plotLayer=L.layerGroup().addTo(map);draftLayer=L.layerGroup().addTo(map);
+  map.on("click",e=>{if(polygonMode){draft.push([e.latlng.lat,e.latlng.lng]);drawDraft()}});
+  redrawMap();setTimeout(()=>map.invalidateSize(),500);
+ }catch(e){map=null;mapBox.innerHTML="No se pudo iniciar el mapa: "+esc(e.message||e)}
 }
 function redrawMap(){if(!map)return;treeLayer.clearLayers();routeLayer.clearLayers();plotLayer.clearLayers();
  data.trees.forEach(t=>{if(t.lat!=null)L.circleMarker([t.lat,t.lng],{radius:6,color:"#1f8b4c",fillOpacity:.9}).bindPopup(`<b>${esc(t.code)}</b><br>${esc(t.species)}<br>DAP: ${t.dap} cm`).addTo(treeLayer)});
